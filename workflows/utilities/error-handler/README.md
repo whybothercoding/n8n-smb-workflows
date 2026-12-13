@@ -3,6 +3,7 @@
 Centralized error handler for all other workflows in this library. When any workflow fails, n8n routes the error here and posts an alert to Discord.
 
 <!-- picker: Get alerted when any workflow fails -->
+<!-- production-mirror -->
 
 ## Use Case
 

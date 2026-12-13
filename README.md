@@ -5,9 +5,9 @@
 [![CI](https://github.com/whybothercoding/n8n-smb-workflows/actions/workflows/ci.yml/badge.svg)](https://github.com/whybothercoding/n8n-smb-workflows/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![n8n](https://img.shields.io/badge/n8n-compatible-orange)](https://n8n.io)
-<!-- WORKFLOW_COUNT_BADGE:START -->[![Workflows: 11](https://img.shields.io/badge/workflows-11-blue)](#whats-inside)<!-- WORKFLOW_COUNT_BADGE:END -->
+<!-- WORKFLOW_COUNT_BADGE:START -->[![Workflows: 14](https://img.shields.io/badge/workflows-14-blue)](#whats-inside)<!-- WORKFLOW_COUNT_BADGE:END -->
 
-A curated library of production-ready n8n workflows covering the most common automation needs for small businesses: lead capture, email handling, social media, reporting, and more. Every workflow ships as a clean JSON export — import directly into any n8n instance, connect your credentials, and activate. One of them (the error handler) mirrors a workflow I run in production; the rest are templates, and CI imports every workflow into the current n8n on each push.
+A curated library of production-ready n8n workflows covering the most common automation needs for small businesses: lead capture, email handling, social media, reporting, and more. Every workflow ships as a clean JSON export — import directly into any n8n instance, connect your credentials, and activate. Three of them (the error handler, voice AI booking logger, and modular social publisher) mirror patterns I run in production; the rest are templates, and CI imports every workflow into the current n8n on each push.
 
 ---
 
@@ -41,7 +41,10 @@ All workflows ship as `active: false`. Import → connect credentials → activa
 | 8 | [Abandoned Lead Follow-up](workflows/lead-gen/abandoned-lead-followup/) | Lead Gen | Runs every weekday morning, finds leads that haven't been contacted in 3+ days, sends a follow-up email to each one, and records the contact timestamp in Baserow. |
 | 9 | [Weekly Business Digest](workflows/reporting/weekly-business-digest/) | Reporting | Every Monday at 8am, pulls new leads and invoice data from Baserow, computes a weekly summary, and emails an HTML digest to the business owner. |
 | 10 | [Support Ticket Alert](workflows/reporting/support-ticket-alert/) | Reporting | Receives a contact/support form submission, creates a Baserow ticket row, posts an alert to Discord, generates an AI-suggested reply with GPT-4o, and saves the suggestion back to the ticket. |
-| 11 | [Error Handler](workflows/utilities/error-handler/) | Utilities | Centralized error handler for all other workflows in this library. When any workflow fails, n8n routes the error here and posts an alert to Discord. |
+| 11 | [Error Handler](workflows/utilities/error-handler/) *(production mirror)* | Utilities | Centralized error handler for all other workflows in this library. When any workflow fails, n8n routes the error here and posts an alert to Discord. |
+| 12 | [GDPR-Safe AI Lead Triage](workflows/crm/gdpr-ai-lead-triage/) | CRM | Receives an inbound lead via webhook, classifies intent and urgency using OpenRouter's EU Zero Data Retention endpoint, logs the scored lead to Baserow, alerts your team on Discord, and sends an SMTP auto-reply. |
+| 13 | [Voice AI Call & Booking Logger](workflows/crm/voice-ai-booking-logger/) *(production mirror)* | CRM | Receives post-call webhooks from a voice AI agent (ElevenLabs, Vapi, or Retell), logs every call to Baserow, posts a Discord summary, and emails an SMTP confirmation when a booking was made. |
+| 14 | [Modular Social Content Publisher](workflows/social/modular-social-publisher/) *(production mirror)* | Social | Runs daily, pulls the next queued post from a Baserow Content Pool table, routes by platform (LinkedIn, X, or custom webhook), marks the row as Published, and posts a confirmation to Discord. |
 <!-- WORKFLOWS_TABLE:END -->
 
 *(This table is generated — see [How This Repo Is Tested](#how-this-repo-is-tested). Don't hand-edit it.)*
@@ -64,6 +67,9 @@ All workflows ship as `active: false`. Import → connect credentials → activa
 | Get a weekly business numbers email | [Weekly Business Digest](workflows/reporting/weekly-business-digest/) |
 | Route support tickets to Discord + AI draft replies | [Support Ticket Alert](workflows/reporting/support-ticket-alert/) |
 | Get alerted when any workflow fails | [Error Handler](workflows/utilities/error-handler/) |
+| Score and triage leads with EU Zero Data Retention AI | [GDPR-Safe AI Lead Triage](workflows/crm/gdpr-ai-lead-triage/) |
+| Log voice AI calls and send booking confirmations | [Voice AI Call & Booking Logger](workflows/crm/voice-ai-booking-logger/) |
+| Publish queued social posts across LinkedIn, X, or custom webhooks | [Modular Social Content Publisher](workflows/social/modular-social-publisher/) |
 <!-- WORKFLOW_PICKER:END -->
 
 ---

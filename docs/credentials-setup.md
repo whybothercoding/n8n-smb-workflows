@@ -30,6 +30,18 @@ Used by: AI Email Auto-Reply, RSS to Social Post, Content Repurpose Pipeline, Su
 
 ---
 
+## OpenRouter (EU / Zero Data Retention)
+
+Used by: GDPR-Safe AI Lead Triage
+
+For EU/GDPR-conscious deployments where prompt data must not be retained or used for training, route requests through OpenRouter's EU endpoint (`https://eu.openrouter.ai/api/v1/chat/completions`) with `provider: { zdr: true, data_collection: "deny" }`:
+
+1. Create an account at [https://openrouter.ai](https://openrouter.ai) and generate an API key under **Keys**
+2. In **Privacy** settings, enable **Zero Data Retention (ZDR)** enforcement if desired
+3. In the workflow's HTTP Request node, replace `REPLACE_WITH_YOUR_OPENROUTER_API_KEY` in the `Authorization: Bearer ...` header with your key (or store it in an n8n Header Auth credential)
+
+---
+
 ## Gmail OAuth2
 
 Used by: AI Email Auto-Reply

@@ -43,6 +43,7 @@ PICKER_MARKER = marker_pattern("WORKFLOW_PICKER")
 COUNT_BADGE_MARKER = marker_pattern("WORKFLOW_COUNT_BADGE")
 FLOW_MARKER = marker_pattern("FLOW_DIAGRAM")
 PICKER_COMMENT = re.compile(r"<!--\s*picker:\s*(.+?)\s*-->")
+PRODUCTION_MIRROR_MARKER = "<!-- production-mirror -->"
 
 BRANCH_TYPES = {"n8n-nodes-base.if", "n8n-nodes-base.switch"}
 
@@ -73,6 +74,7 @@ def load_workflow(workflow_json_path):
         "title": title,
         "one_liner": one_liner,
         "picker": picker,
+        "is_production_mirror": PRODUCTION_MIRROR_MARKER in readme_text,
         "readme_path": readme_path,
     }
 
@@ -93,7 +95,8 @@ def render_workflows_table(workflows):
     rows = ["| # | Workflow | Category | Description |", "|---|----------|----------|-------------|"]
     for i, w in enumerate(workflows, start=1):
         category = CATEGORY_DISPLAY.get(w["category"], w["category"].title())
-        rows.append(f"| {i} | [{w['title']}]({w['rel_path']}) | {category} | {w['one_liner']} |")
+        suffix = " *(production mirror)*" if w.get("is_production_mirror") else ""
+        rows.append(f"| {i} | [{w['title']}]({w['rel_path']}){suffix} | {category} | {w['one_liner']} |")
     return "\n".join(rows)
 
 
