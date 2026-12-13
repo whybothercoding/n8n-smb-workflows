@@ -41,7 +41,10 @@
           "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
           "name": "Discord Webhook"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 2000
     }
   ],
   "connections": {
