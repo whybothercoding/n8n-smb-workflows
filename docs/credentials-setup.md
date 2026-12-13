@@ -8,7 +8,7 @@ In n8n, credentials are created via **Settings → Credentials → + Add Credent
 
 ## Baserow API Key
 
-Used by: Lead Capture to Baserow, Contact Form Team Alert, AI Email Auto-Reply, Invoice Reminder, Content Repurpose Pipeline, Newsletter Subscriber to CRM, Abandoned Lead Follow-up, Weekly Business Digest, Support Ticket Alert, StackSignal Weekly Draft Generator, StackSignal RSS Feed Server, StackSignal Manual RSS Push
+Used by: Lead Capture to Baserow, Contact Form Team Alert, AI Email Auto-Reply, Invoice Reminder, Content Repurpose Pipeline, Newsletter Subscriber to CRM, Abandoned Lead Follow-up, Weekly Business Digest, Support Ticket Alert
 
 Baserow is this repo's standard for structured data storage — CRM rows, logs, content queues, tickets. If a workflow needs to store or read rows, it uses this.
 
@@ -46,7 +46,7 @@ Used by: AI Email Auto-Reply
 
 ## Discord Webhook
 
-Used by: Contact Form Team Alert, Support Ticket Alert, Error Handler, StackSignal Weekly Draft Generator, StackSignal Manual RSS Push
+Used by: Contact Form Team Alert, Support Ticket Alert, Error Handler
 
 Discord is this repo's standard for team/ops alerts — every workflow that used to post to Slack, plus the error handler, uses this. Webhook mode needs no app registration or bot install, unlike Slack's OAuth flow — this is the whole setup:
 
@@ -55,15 +55,6 @@ Discord is this repo's standard for team/ops alerts — every workflow that used
 3. In n8n: **+ Add Credential** → search "Discord" → paste the URL into **Webhook URL**
 
 Each workflow's Discord node already has `authentication: webhook` set — you only need to attach the credential, no per-node config.
-
----
-
-## Google Gemini API
-
-Used by: StackSignal Weekly Draft Generator
-
-1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and create an API key
-2. In n8n: **+ Add Credential** → search "Google Gemini" → paste the API key
 
 ---
 
@@ -88,30 +79,6 @@ Configured on Beehiiv's side, not an n8n credential — the workflow's Webhook n
 
 1. Copy the workflow's webhook URL after importing
 2. In Beehiiv: **Settings → Integrations → Webhooks** → add the URL for the `subscriber.created` and `subscriber.updated` events
-
----
-
-## Beehiiv RSS Integration
-
-Used by: StackSignal RSS Feed Server
-
-The opposite direction from the webhook above — Beehiiv *polls* an RSS feed this workflow serves, rather than pushing to it. Not an n8n credential; configured on Beehiiv's side.
-
-1. Copy the RSS Feed Server workflow's webhook URL after importing and activating (keep the path stable — see the workflow's own sticky note)
-2. In Beehiiv: **Settings → Integrations → RSS** → paste the URL
-
----
-
-## RSS Push Token (Header Auth)
-
-Used by: StackSignal Manual RSS Push
-
-An n8n **Header Auth** credential attached directly to the webhook node — it rejects an unauthorized request before the workflow even runs, so no token comparison lives in workflow code.
-
-1. Generate any random string you'll treat as a secret (e.g. `openssl rand -hex 32`)
-2. In n8n: **+ Add Credential** → search "Header Auth" → set **Name** to `X-RSS-Token` and **Value** to the string you generated
-3. Attach the credential to the **Manual Push Webhook** node's Authentication field
-4. Callers must send it as an `X-RSS-Token` header on every request
 
 ---
 

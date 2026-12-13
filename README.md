@@ -5,9 +5,9 @@
 [![CI](https://github.com/whybothercoding/n8n-smb-workflows/actions/workflows/ci.yml/badge.svg)](https://github.com/whybothercoding/n8n-smb-workflows/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![n8n](https://img.shields.io/badge/n8n-compatible-orange)](https://n8n.io)
-<!-- WORKFLOW_COUNT_BADGE:START -->[![Workflows: 14](https://img.shields.io/badge/workflows-14-blue)](#whats-inside)<!-- WORKFLOW_COUNT_BADGE:END -->
+<!-- WORKFLOW_COUNT_BADGE:START -->[![Workflows: 11](https://img.shields.io/badge/workflows-11-blue)](#whats-inside)<!-- WORKFLOW_COUNT_BADGE:END -->
 
-A curated library of production-ready n8n workflows covering the most common automation needs for small businesses: lead capture, email handling, social media, reporting, and more. Every workflow ships as a clean JSON export — import directly into any n8n instance, connect your credentials, and activate. Four of them (the three StackSignal newsletter workflows and the error handler) mirror workflows I run in production; the rest are templates, and CI imports every workflow into the current n8n on each push.
+A curated library of production-ready n8n workflows covering the most common automation needs for small businesses: lead capture, email handling, social media, reporting, and more. Every workflow ships as a clean JSON export — import directly into any n8n instance, connect your credentials, and activate. One of them (the error handler) mirrors a workflow I run in production; the rest are templates, and CI imports every workflow into the current n8n on each push.
 
 ---
 
@@ -42,9 +42,6 @@ All workflows ship as `active: false`. Import → connect credentials → activa
 | 9 | [Weekly Business Digest](workflows/reporting/weekly-business-digest/) | Reporting | Every Monday at 8am, pulls new leads and invoice data from Baserow, computes a weekly summary, and emails an HTML digest to the business owner. |
 | 10 | [Support Ticket Alert](workflows/reporting/support-ticket-alert/) | Reporting | Receives a contact/support form submission, creates a Baserow ticket row, posts an alert to Discord, generates an AI-suggested reply with GPT-4o, and saves the suggestion back to the ticket. |
 | 11 | [Error Handler](workflows/utilities/error-handler/) | Utilities | Centralized error handler for all other workflows in this library. When any workflow fails, n8n routes the error here and posts an alert to Discord. |
-| 12 | [StackSignal Weekly Draft Generator](workflows/newsletter/stacksignal-weekly-draft-generator/) | Newsletter | Every Sunday evening, pulls the week's top posts from five RSS feeds, has an AI agent curate and write editorial takes on the 3–5 most relevant items, and queues a pre-populated newsletter draft for a human to finish. |
-| 13 | [StackSignal RSS Feed Server](workflows/newsletter/stacksignal-rss-feed-server/) | Newsletter | Serves a live RSS feed of queued newsletter drafts over a webhook, so Beehiiv (or any RSS-polling tool) can pull drafts straight out of your Baserow content queue. |
-| 14 | [StackSignal Manual RSS Push](workflows/newsletter/stacksignal-manual-rss-push/) | Newsletter | A token-authenticated webhook for manually queuing a one-off newsletter draft — for when you want to publish something outside the automated weekly cycle. |
 <!-- WORKFLOWS_TABLE:END -->
 
 *(This table is generated — see [How This Repo Is Tested](#how-this-repo-is-tested). Don't hand-edit it.)*
@@ -67,9 +64,6 @@ All workflows ship as `active: false`. Import → connect credentials → activa
 | Get a weekly business numbers email | [Weekly Business Digest](workflows/reporting/weekly-business-digest/) |
 | Route support tickets to Discord + AI draft replies | [Support Ticket Alert](workflows/reporting/support-ticket-alert/) |
 | Get alerted when any workflow fails | [Error Handler](workflows/utilities/error-handler/) |
-| Auto-generate a curated weekly newsletter draft | [StackSignal Weekly Draft Generator](workflows/newsletter/stacksignal-weekly-draft-generator/) |
-| Turn a Baserow content queue into a pollable RSS feed | [StackSignal RSS Feed Server](workflows/newsletter/stacksignal-rss-feed-server/) |
-| Manually queue a one-off newsletter draft via API | [StackSignal Manual RSS Push](workflows/newsletter/stacksignal-manual-rss-push/) |
 <!-- WORKFLOW_PICKER:END -->
 
 ---
