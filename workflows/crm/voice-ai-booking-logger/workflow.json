@@ -1,0 +1,172 @@
+{
+  "id": "a1b2c3d4-0013-4abc-8def-000000000013",
+  "meta": {
+    "instanceId": "",
+    "templateCredsSetupCompleted": true
+  },
+  "name": "Voice AI Call & Booking Logger",
+  "nodes": [
+    {
+      "id": "node-013-webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {
+        "path": "voice-ai-post-call",
+        "httpMethod": "POST",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-013-set",
+      "name": "Normalize Call Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [460, 300],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "assign-013-001", "name": "caller_name", "value": "={{ $json.caller_name ?? $json.call?.caller_name ?? $json.analysis?.caller_name ?? 'Unknown Caller' }}", "type": "string" },
+            { "id": "assign-013-002", "name": "caller_phone", "value": "={{ $json.caller_phone ?? $json.from_number ?? $json.call?.from_number ?? '' }}", "type": "string" },
+            { "id": "assign-013-003", "name": "caller_email", "value": "={{ $json.caller_email ?? $json.analysis?.caller_email ?? '' }}", "type": "string" },
+            { "id": "assign-013-004", "name": "intent", "value": "={{ $json.intent ?? $json.analysis?.intent ?? 'general' }}", "type": "string" },
+            { "id": "assign-013-005", "name": "outcome", "value": "={{ ($json.outcome ?? $json.analysis?.outcome ?? 'callback').toLowerCase() }}", "type": "string" },
+            { "id": "assign-013-006", "name": "summary", "value": "={{ $json.summary ?? $json.transcript_summary ?? $json.analysis?.summary ?? '' }}", "type": "string" },
+            { "id": "assign-013-007", "name": "booking_time", "value": "={{ $json.booking_time ?? $json.analysis?.booking_time ?? '' }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-013-baserow",
+      "name": "Log Call to Baserow",
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1,
+      "position": [680, 300],
+      "parameters": {
+        "operation": "create",
+        "tableId": "REPLACE_WITH_YOUR_BASEROW_TABLE_ID",
+        "fieldsUi": {
+          "fieldValues": [
+            { "fieldId": "Caller Name", "fieldValue": "={{ $json.caller_name }}" },
+            { "fieldId": "Caller Phone", "fieldValue": "={{ $json.caller_phone }}" },
+            { "fieldId": "Caller Email", "fieldValue": "={{ $json.caller_email }}" },
+            { "fieldId": "Intent", "fieldValue": "={{ $json.intent }}" },
+            { "fieldId": "Outcome", "fieldValue": "={{ $json.outcome }}" },
+            { "fieldId": "Summary", "fieldValue": "={{ $json.summary }}" },
+            { "fieldId": "Booking Time", "fieldValue": "={{ $json.booking_time }}" },
+            { "fieldId": "Logged At", "fieldValue": "={{ new Date().toISOString() }}" }
+          ]
+        }
+      },
+      "credentials": {
+        "baserowApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Baserow account"
+        }
+      }
+    },
+    {
+      "id": "node-013-discord",
+      "name": "Discord Call Summary",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [900, 200],
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "=📞 **Voice AI Call ({{ $('Normalize Call Payload').item.json.outcome.toUpperCase() }})**\n**Caller:** {{ $('Normalize Call Payload').item.json.caller_name }} ({{ $('Normalize Call Payload').item.json.caller_phone || 'no phone' }})\n**Intent:** {{ $('Normalize Call Payload').item.json.intent }}\n**Booking Time:** {{ $('Normalize Call Payload').item.json.booking_time || 'N/A' }}\n**Summary:** {{ $('Normalize Call Payload').item.json.summary || '(no summary)' }}",
+        "options": {}
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Discord Webhook"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "node-013-if",
+      "name": "Is Booked?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [900, 400],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-013-001",
+              "leftValue": "={{ $('Normalize Call Payload').item.json.outcome }}",
+              "rightValue": "booked",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "node-013-email",
+      "name": "Send Booking Confirmation",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [1120, 360],
+      "parameters": {
+        "fromEmail": "bookings@yourcompany.com",
+        "toEmail": "={{ $('Normalize Call Payload').item.json.caller_email }}",
+        "subject": "=Appointment confirmed for {{ $('Normalize Call Payload').item.json.booking_time }}",
+        "message": "=Hi {{ $('Normalize Call Payload').item.json.caller_name }},\n\nYour appointment is confirmed for {{ $('Normalize Call Payload').item.json.booking_time }}.\n\nSummary: {{ $('Normalize Call Payload').item.json.summary }}\n\nIf you need to reschedule, just reply to this email.\n\nBest regards,\nYour Company",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Normalize Call Payload", "type": "main", "index": 0 }]]
+    },
+    "Normalize Call Payload": {
+      "main": [[{ "node": "Log Call to Baserow", "type": "main", "index": 0 }]]
+    },
+    "Log Call to Baserow": {
+      "main": [
+        [
+          { "node": "Discord Call Summary", "type": "main", "index": 0 },
+          { "node": "Is Booked?", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Is Booked?": {
+      "main": [
+        [{ "node": "Send Booking Confirmation", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": { "executionOrder": "v1", "errorWorkflow": "REPLACE_WITH_YOUR_ERROR_WORKFLOW_ID" },
+  "staticData": null,
+  "tags": [{ "name": "crm" }],
+  "versionId": "b1b2c3d4-0013-4abc-8def-000000000013"
+}

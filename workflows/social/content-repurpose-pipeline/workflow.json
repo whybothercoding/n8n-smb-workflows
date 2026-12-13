@@ -73,9 +73,9 @@
         "operation": "message",
         "modelId": {
           "__rl": true,
-          "value": "gpt-4o",
+          "value": "gpt-4.1-mini",
           "mode": "list",
-          "cachedResultName": "gpt-4o"
+          "cachedResultName": "gpt-4.1-mini"
         },
         "messages": {
           "values": [

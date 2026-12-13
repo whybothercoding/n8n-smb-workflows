@@ -1,0 +1,163 @@
+{
+  "id": "a1b2c3d4-0012-4abc-8def-000000000012",
+  "meta": {
+    "instanceId": "",
+    "templateCredsSetupCompleted": true
+  },
+  "name": "GDPR-Safe AI Lead Triage",
+  "nodes": [
+    {
+      "id": "node-012-webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {
+        "path": "gdpr-lead-triage",
+        "httpMethod": "POST",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-012-set",
+      "name": "Normalize Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [460, 300],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "assign-012-001", "name": "name", "value": "={{ $json.name ?? $json.full_name ?? '' }}", "type": "string" },
+            { "id": "assign-012-002", "name": "email", "value": "={{ $json.email ?? '' }}", "type": "string" },
+            { "id": "assign-012-003", "name": "company", "value": "={{ $json.company ?? '' }}", "type": "string" },
+            { "id": "assign-012-004", "name": "message", "value": "={{ $json.message ?? '' }}", "type": "string" },
+            { "id": "assign-012-005", "name": "source", "value": "={{ $json.source ?? 'website' }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-012-openrouter",
+      "name": "Classify Lead (OpenRouter EU)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "https://eu.openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer REPLACE_WITH_YOUR_OPENROUTER_API_KEY" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ model: \"openai/gpt-4.1-mini\", provider: { zdr: true, data_collection: \"deny\" }, response_format: { type: \"json_object\" }, messages: [ { role: \"system\", content: \"You are a B2B lead triage assistant. Classify the inbound lead and return valid JSON only with keys: intent (sales|support|partnership|spam), urgency (high|medium|low), score (integer 1-100), summary (1 concise sentence).\" }, { role: \"user\", content: \"Name: \" + $json.name + \"\\nCompany: \" + $json.company + \"\\nMessage: \" + $json.message } ] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-012-baserow",
+      "name": "Save Lead to Baserow",
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1,
+      "position": [900, 300],
+      "parameters": {
+        "operation": "create",
+        "tableId": "REPLACE_WITH_YOUR_BASEROW_TABLE_ID",
+        "fieldsUi": {
+          "fieldValues": [
+            { "fieldId": "Name", "fieldValue": "={{ $('Normalize Fields').item.json.name }}" },
+            { "fieldId": "Email", "fieldValue": "={{ $('Normalize Fields').item.json.email }}" },
+            { "fieldId": "Company", "fieldValue": "={{ $('Normalize Fields').item.json.company }}" },
+            { "fieldId": "Source", "fieldValue": "={{ $('Normalize Fields').item.json.source }}" },
+            { "fieldId": "Message", "fieldValue": "={{ $('Normalize Fields').item.json.message }}" },
+            { "fieldId": "Intent", "fieldValue": "={{ (() => { try { return JSON.parse($json.choices[0].message.content).intent ?? 'unknown'; } catch(e) { return 'unknown'; } })() }}" },
+            { "fieldId": "Urgency", "fieldValue": "={{ (() => { try { return JSON.parse($json.choices[0].message.content).urgency ?? 'medium'; } catch(e) { return 'medium'; } })() }}" },
+            { "fieldId": "Score", "fieldValue": "={{ (() => { try { return String(JSON.parse($json.choices[0].message.content).score ?? 50); } catch(e) { return '50'; } })() }}" },
+            { "fieldId": "AI Summary", "fieldValue": "={{ (() => { try { return JSON.parse($json.choices[0].message.content).summary ?? ''; } catch(e) { return ''; } })() }}" },
+            { "fieldId": "Created At", "fieldValue": "={{ new Date().toISOString() }}" }
+          ]
+        }
+      },
+      "credentials": {
+        "baserowApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Baserow account"
+        }
+      }
+    },
+    {
+      "id": "node-012-discord",
+      "name": "Discord Triage Alert",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [1120, 200],
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "=🎯 **New Triaged Lead ({{ $('Save Lead to Baserow').item.json.Urgency ?? 'medium' }} · Score {{ $('Save Lead to Baserow').item.json.Score ?? '50' }}/100)**\n**Name:** {{ $('Normalize Fields').item.json.name }} ({{ $('Normalize Fields').item.json.company || 'N/A' }})\n**Email:** {{ $('Normalize Fields').item.json.email }}\n**Intent:** {{ $('Save Lead to Baserow').item.json.Intent ?? 'unknown' }}\n**Summary:** {{ $('Save Lead to Baserow').item.json['AI Summary'] || $('Normalize Fields').item.json.message }}",
+        "options": {}
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Discord Webhook"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "node-012-email",
+      "name": "Send Auto-Reply",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [1120, 400],
+      "parameters": {
+        "fromEmail": "hello@yourcompany.com",
+        "toEmail": "={{ $('Normalize Fields').item.json.email }}",
+        "subject": "Thanks for reaching out!",
+        "message": "=Hi {{ $('Normalize Fields').item.json.name || 'there' }},\n\nThank you for contacting us. We have received your message and our team will follow up shortly.\n\nBest regards,\nYour Company",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Normalize Fields", "type": "main", "index": 0 }]]
+    },
+    "Normalize Fields": {
+      "main": [[{ "node": "Classify Lead (OpenRouter EU)", "type": "main", "index": 0 }]]
+    },
+    "Classify Lead (OpenRouter EU)": {
+      "main": [[{ "node": "Save Lead to Baserow", "type": "main", "index": 0 }]]
+    },
+    "Save Lead to Baserow": {
+      "main": [
+        [
+          { "node": "Discord Triage Alert", "type": "main", "index": 0 },
+          { "node": "Send Auto-Reply", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": { "executionOrder": "v1", "errorWorkflow": "REPLACE_WITH_YOUR_ERROR_WORKFLOW_ID" },
+  "staticData": null,
+  "tags": [{ "name": "crm" }],
+  "versionId": "b1b2c3d4-0012-4abc-8def-000000000012"
+}

@@ -1,0 +1,305 @@
+{
+  "id": "a1b2c3d4-0014-4abc-8def-000000000014",
+  "meta": {
+    "instanceId": "",
+    "templateCredsSetupCompleted": true
+  },
+  "name": "Modular Social Content Publisher",
+  "nodes": [
+    {
+      "id": "node-014-schedule",
+      "name": "Daily 10am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "node-014-baserow-get",
+      "name": "Fetch Queued Posts",
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1,
+      "position": [460, 300],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "REPLACE_WITH_YOUR_BASEROW_TABLE_ID",
+        "returnAll": false,
+        "limit": 1,
+        "filters": {
+          "filters": [
+            {
+              "field": "Status",
+              "condition": "equal",
+              "value": "Queued"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "baserowApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Baserow account"
+        }
+      }
+    },
+    {
+      "id": "node-014-if",
+      "name": "Has Queued Post?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-014-001",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "node-014-switch",
+      "name": "Route by Platform",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [900, 260],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "cond-014-002",
+                    "leftValue": "={{ $json.Platform }}",
+                    "rightValue": "LinkedIn",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "LinkedIn"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "cond-014-003",
+                    "leftValue": "={{ $json.Platform }}",
+                    "rightValue": "X",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "X"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "cond-014-004",
+                    "leftValue": "={{ $json.Platform }}",
+                    "rightValue": "Webhook",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Webhook"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "node-014-linkedin",
+      "name": "Publish to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [1140, 120],
+      "parameters": {
+        "person": "REPLACE_WITH_YOUR_LINKEDIN_PERSON_ID",
+        "text": "={{ $json.Body }}",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "id": "node-014-twitter",
+      "name": "Publish to X",
+      "type": "n8n-nodes-base.twitter",
+      "typeVersion": 2,
+      "position": [1140, 260],
+      "parameters": {
+        "text": "={{ $json.Body }}",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "twitterOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "X (Twitter) account"
+        }
+      }
+    },
+    {
+      "id": "node-014-webhook-pub",
+      "name": "Publish via Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1140, 400],
+      "parameters": {
+        "method": "POST",
+        "url": "REPLACE_WITH_YOUR_CUSTOM_WEBHOOK_URL",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: $json.Platform, body: $json.Body, media_url: $json['Media URL'] ?? '' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "node-014-baserow-update",
+      "name": "Mark Published in Baserow",
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1,
+      "position": [1380, 260],
+      "parameters": {
+        "operation": "update",
+        "tableId": "REPLACE_WITH_YOUR_BASEROW_TABLE_ID",
+        "id": "={{ $('Has Queued Post?').item.json.id }}",
+        "fieldsUi": {
+          "fieldValues": [
+            { "fieldId": "Status", "fieldValue": "Published" },
+            { "fieldId": "Published At", "fieldValue": "={{ new Date().toISOString() }}" }
+          ]
+        }
+      },
+      "credentials": {
+        "baserowApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Baserow account"
+        }
+      }
+    },
+    {
+      "id": "node-014-discord",
+      "name": "Discord Publish Confirmation",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [1600, 260],
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "=📣 **Published social post to {{ $('Has Queued Post?').item.json.Platform }}**\n{{ ($('Has Queued Post?').item.json.Body || '').slice(0, 200) }}",
+        "options": {}
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Discord Webhook"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Daily 10am": {
+      "main": [[{ "node": "Fetch Queued Posts", "type": "main", "index": 0 }]]
+    },
+    "Fetch Queued Posts": {
+      "main": [[{ "node": "Has Queued Post?", "type": "main", "index": 0 }]]
+    },
+    "Has Queued Post?": {
+      "main": [
+        [{ "node": "Route by Platform", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Route by Platform": {
+      "main": [
+        [{ "node": "Publish to LinkedIn", "type": "main", "index": 0 }],
+        [{ "node": "Publish to X", "type": "main", "index": 0 }],
+        [{ "node": "Publish via Webhook", "type": "main", "index": 0 }]
+      ]
+    },
+    "Publish to LinkedIn": {
+      "main": [[{ "node": "Mark Published in Baserow", "type": "main", "index": 0 }]]
+    },
+    "Publish to X": {
+      "main": [[{ "node": "Mark Published in Baserow", "type": "main", "index": 0 }]]
+    },
+    "Publish via Webhook": {
+      "main": [[{ "node": "Mark Published in Baserow", "type": "main", "index": 0 }]]
+    },
+    "Mark Published in Baserow": {
+      "main": [[{ "node": "Discord Publish Confirmation", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": { "executionOrder": "v1", "errorWorkflow": "REPLACE_WITH_YOUR_ERROR_WORKFLOW_ID" },
+  "staticData": null,
+  "tags": [{ "name": "social" }],
+  "versionId": "b1b2c3d4-0014-4abc-8def-000000000014"
+}
